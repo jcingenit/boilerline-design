@@ -1,3 +1,15 @@
+# Dependencies
+node_modules/
+
+# Build output and caches
+build/
+dist/
+public_html/
+.vite/
+.cache/
+.eslintcache
+*.tsbuildinfo
+
 # Logs
 logs
 *.log
@@ -12,38 +24,27 @@ pids
 *.seed
 *.pid.lock
 
-# Dependency directories
-node_modules/
-
-# Vite / build outputs
-build/
-dist/
-.vite/
-
-# Cache
-.cache/
-.eslintcache
-
-# Env files (add if used)
+# Environment files and secrets
 .env
-.env.local
-.env.*.local
+.env.*
+*.local
 
 # OS files
 .DS_Store
 Thumbs.db
+desktop.ini
 
-# Editor directories and files
+# Editors and tools
 .vscode/*
 !.vscode/extensions.json
 .idea/
 *.swp
+.claude/
 
-# Coverage
+# Test coverage
 coverage/
-
-
 
 # CMS runtime data (created on the server, never committed)
 public/uploads/
 public/cms-private/
+public/cms-data/

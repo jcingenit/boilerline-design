@@ -56,6 +56,27 @@ function validate_content(array $content): void
     }
 }
 
+/**
+ * Some hosts ignore .htaccess, so /projects/<id> would 404 for homes added in the
+ * dashboard. Give each home a real folder holding a copy of the site's index.html.
+ */
+function sync_project_pages(array $content): void
+{
+    $index = web_root() . '/index.html';
+    if (!is_file($index)) {
+        return;
+    }
+    foreach ($content['projects'] as $project) {
+        $dir = web_root() . '/projects/' . $project['id'];
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
+        if (is_dir($dir) && !is_file($dir . '/index.html')) {
+            @copy($index, $dir . '/index.html');
+        }
+    }
+}
+
 function backup_current(?array $user, string $reason): void
 {
     if (!is_file(content_path())) {
@@ -87,6 +108,7 @@ if ($action === 'save' && $method === 'POST') {
         }
         backup_current($user, 'save');
         write_json_file(content_path(), $content);
+        sync_project_pages($content);
         return content_version();
     });
 
@@ -122,9 +144,10 @@ if ($action === 'restore' && $method === 'POST') {
     if (!is_array($content)) {
         fail(422, 'That saved version is damaged and cannot be restored.');
     }
-    $version = with_lock(function () use ($file, $user) {
+    $version = with_lock(function () use ($file, $user, $content) {
         backup_current($user, 'before-restore');
         write_atomic(content_path(), (string) file_get_contents($file));
+        sync_project_pages($content);
         return content_version();
     });
     audit('restored ' . $id, $user);

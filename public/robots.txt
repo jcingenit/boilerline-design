@@ -1,0 +1,8 @@
+# Keep search engines out of the admin dashboard and its API.
+User-agent: *
+Disallow: /admin
+Disallow: /api/
+Allow: /api/sitemap.php
+Allow: /
+
+Sitemap: https://nahbpurdue.com/api/sitemap.php
