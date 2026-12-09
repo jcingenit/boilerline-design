@@ -1,3 +1,3 @@
-export const ctaContent = `# Ready to Build the Future?
+export const ctaContent = `# Let's talk about your next home
 
-Join Boiler Line Design and be part of a team that's revolutionizing sustainable housing. Whether you're an engineer, architect, or simply passionate about making a difference, we have a place for you.`;
+Whether you want to learn more about one of our designs, arrange a project tour, or join a team that is revolutionizing sustainable housing, we would like to hear from you. Engineers, architects, and anyone passionate about making a difference are welcome.`;

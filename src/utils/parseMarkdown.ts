@@ -306,54 +306,21 @@ export function parseProjectDetail(markdown: string, filename?: string): Project
           };
         } else if (currentDesign && line.trim()) {
           if (line.includes('|')) {
-            // Parse the format: "Two-Story | 3 Bed | 2.5 Bath | 2,800 sq ft" or "2,782 SF | 3 Bedrooms | 2.5 Bathrooms | 3-Car Garage"
-            const parts = line.split('|').map(p => p.trim());
-            if (parts.length >= 3) {
-              // Check if first part is a type (Ranch, Two-Story) or square footage
-              const firstPart = parts[0];
-              if (firstPart.match(/^(Ranch|Two-Story|Loft|Single-Story|Two Story)/i)) {
-                // Format: "Ranch | 2 Bed | 2.5 Bath | 2,056 sq ft"
-                currentDesign.type = parts[0];
-                // Parse bedrooms - handle "2 Bed" format
-                const bedroomsPart = parts[1] || '';
-                currentDesign.bedrooms = bedroomsPart.replace(/\s*Bed(s)?/i, '').trim();
-                // Parse bathrooms - handle "2.5 Bath" format
-                const bathroomsPart = parts[2] || '';
-                currentDesign.bathrooms = bathroomsPart.replace(/\s*Bath(s)?/i, '').trim();
-                // Parse sqft - handle "2,056 sq ft" format
-                const sqftPart = parts[3] || '';
-                currentDesign.sqft = sqftPart.replace(/\s*sq\s*ft/i, '').trim();
-              } else if (firstPart.match(/\d+.*SF|sq\s*ft/i)) {
-                // Format: "2,782 SF | 3 Bedrooms | 2.5 Bathrooms | 3-Car Garage"
-                currentDesign.type = 'Ranch'; // Default type
-                currentDesign.sqft = parts[0];
-                // Parse bedrooms - handle "3 Bedrooms" or "3 Bed" format
-                const bedroomsPart = parts[1] || '';
-                currentDesign.bedrooms = bedroomsPart.replace(/\s*Bedrooms?/i, '').trim();
-                // Parse bathrooms - handle "2.5 Bathrooms" or "2.5 Bath" format
-                const bathroomsPart = parts[2] || '';
-                currentDesign.bathrooms = bathroomsPart.replace(/\s*Bathrooms?/i, '').trim();
-                // Garage info might be in parts[3] - add to stats if present
-                if (parts[3] && parts[3].includes('Garage')) {
-                  if (!currentDesign.stats) {
-                    currentDesign.stats = [];
-                  }
-                  currentDesign.stats.push({ label: 'Garage', value: parts[3] });
-                }
-              } else {
-                // Try to parse as standard format
-                if (parts.length >= 4) {
-                  currentDesign.type = parts[0];
-                  currentDesign.bedrooms = parts[1];
-                  currentDesign.bathrooms = parts[2];
-                  currentDesign.sqft = parts[3];
-                } else if (parts.length >= 3) {
-                  // Handle 3-part format
-                  currentDesign.type = 'Ranch'; // Default
-                  currentDesign.sqft = parts[0];
-                  currentDesign.bedrooms = parts[1];
-                  currentDesign.bathrooms = parts[2];
-                }
+            // Pipe-delimited summary line, e.g.
+            //   "Two-Story | 3 Bed | 2.5 Bath | 2,800 sq ft"
+            //   "2,782 SF | 3 Bedrooms | 2.5 Bathrooms | 3-Car Garage"
+            // Each part is identified by what it says, not by its position.
+            for (const part of line.split('|').map(p => p.trim()).filter(Boolean)) {
+              if (/\bbed/i.test(part)) {
+                currentDesign.bedrooms = part.replace(/\s*Bed(room)?s?/i, '').trim();
+              } else if (/\bbath/i.test(part)) {
+                currentDesign.bathrooms = part.replace(/\s*Bath(room)?s?/i, '').trim();
+              } else if (/garage/i.test(part)) {
+                currentDesign.stats.push({ label: 'Garage', value: part });
+              } else if (/sq\s*ft|\bSF\b/i.test(part)) {
+                currentDesign.sqft = part;
+              } else if (/^(Ranch|Two[- ]Story|Single[- ]Story|Loft)/i.test(part)) {
+                currentDesign.type = part;
               }
             }
           } else if (line.includes('Image:')) {

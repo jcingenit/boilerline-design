@@ -1,3 +1,3 @@
-export const heroContent = `# Building the Future of Housing
+export const heroContent = `# Homes designed around how you live
 
-Join Boiler Line Design in creating innovative housing solutions for the NAHB Student Competition. Where engineering meets architecture to solve real-world housing challenges.`;
+Boiler Line Design brings Purdue University engineering and architecture together to create innovative, energy-efficient housing for the NAHB Student Competition. Explore the homes and communities we have designed, from lakefront custom residences to planned neighborhoods.`;

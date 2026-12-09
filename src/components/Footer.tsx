@@ -1,102 +1,65 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Home, Facebook, Twitter, Linkedin } from "lucide-react";
+
+const NAHB_COMPETITION = "https://www.nahb.org/why-nahb/types-of-membership/student-chapter-membership/student-competition";
+const NAHB_GUIDELINES =
+  "https://www.nahb.org/why-nahb/types-of-membership/student-chapter-membership/student-competition/nahb-student-competition-four-year-programs-custom";
 
 export function Footer() {
   return (
-    <footer className="border-t border-accent/20 bg-white">
-      <div className="container mx-auto px-4 py-12">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid md:grid-cols-3 gap-12 mb-12">
-            <div>
-              <Link to="/" className="flex items-center gap-3 hover:opacity-80 transition-opacity">
-              <img 
-                src="/images/logos/bld-logo-black.png" 
-                alt="Boiler Line Design Logo" 
-                className="h-10 w-auto"
-              />
-              <span className="text-2xl font-bold text-black">
-                Boiler Line Design
+    <footer className="site-footer">
+      <div className="container">
+        <div className="site-footer__grid">
+          <div>
+            <Link to="/" className="brand" aria-label="Boiler Line Design home">
+              <img src="/images/logos/bld-logo-black.png" alt="" width="38" height="38" />
+              <span className="brand__text">
+                <span className="brand__name">Boiler Line Design</span>
+                <span className="brand__tag">Purdue University</span>
               </span>
             </Link>
-              <p className="text-sm text-muted-foreground">
-                Building innovative housing solutions for tomorrow's challenges.
-              </p>
-            </div>
-            
-            <div>
-              <h4 className="text-sm text-foreground mb-4">Quick Links</h4>
-              <ul className="space-y-3">
-                <li>
-                  <Link to="/about" className="text-sm text-muted-foreground hover:text-accent transition-colors">
-                    About
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/projects" className="text-sm text-muted-foreground hover:text-accent transition-colors">
-                    Projects
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/team" className="text-sm text-muted-foreground hover:text-accent transition-colors">
-                    Team
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/contact" className="text-sm text-muted-foreground hover:text-accent transition-colors">
-                    Contact
-                  </Link>
-                </li>
-              </ul>
-            </div>
-            
-            <div>
-              <h4 className="text-sm text-foreground mb-4">Competition</h4>
-              <ul className="space-y-3">
-                <li>
-                  <Link to="/competition" className="text-sm text-muted-foreground hover:text-accent transition-colors">
-                    NAHB Competition
-                  </Link>
-                </li>
-                <li>
-                  <a href="https://www.nahb.org/why-nahb/types-of-membership/student-chapter-membership/student-competition/nahb-student-competition-four-year-programs-custom" target="_blank" className="text-sm text-muted-foreground hover:text-accent transition-colors">
-                    NAHB Site
-                  </a>
-                </li>
-                <li>
-                  <a href="https://www.nahb.org/why-nahb/types-of-membership/student-chapter-membership/student-competition/nahb-student-competition-four-year-programs-custom" target="_blank" className="text-sm text-muted-foreground hover:text-accent transition-colors">
-                    Competition Guidelines
-                  </a>
-                </li>
-                <li>
-                  <a href="/contact" target="_blank" className="text-sm text-muted-foreground hover:text-accent transition-colors">
-                    Join Our Team
-                  </a>
-                </li>
-              </ul>
-            </div>
-            
-            {/*<div>
-              <h4 className="text-sm text-foreground mb-4">Connect</h4>
-              <div className="flex gap-3">
-                {[Facebook, Twitter, Linkedin].map((Icon, index) => (
-                  <button 
-                    key={index}
-                    className="bg-accent/10 rounded-lg w-8 h-8 flex items-center justify-center hover:bg-accent transition-colors group"
-                  >
-                    <Icon className="w-4 h-4 text-foreground group-hover:text-accent-foreground transition-colors" />
-                  </button>
-                ))}
-              </div>
-            </div>
-            */}
-          </div>
-          
-          <div className="border-t border-accent/20 pt-8 text-center">
-            <p className="text-sm text-muted-foreground">
-              © 2026 Boiler Line Design. All rights reserved.
+            <p className="site-footer__blurb">
+              Building innovative housing solutions for tomorrow's challenges.
             </p>
           </div>
+
+          <nav aria-label="Explore">
+            <h4>Explore</h4>
+            <ul>
+              <li><Link to="/projects">All Homes</Link></li>
+              <li><Link to="/projects/custom">Custom Homes</Link></li>
+              <li><Link to="/projects/production">Production Communities</Link></li>
+              <li><Link to="/about">About Us</Link></li>
+            </ul>
+          </nav>
+
+          <nav aria-label="Competition">
+            <h4>Competition</h4>
+            <ul>
+              <li><Link to="/competition">NAHB Student Competition</Link></li>
+              <li><a href={NAHB_COMPETITION} target="_blank" rel="noopener noreferrer">NAHB Website</a></li>
+              <li><a href={NAHB_GUIDELINES} target="_blank" rel="noopener noreferrer">Competition Guidelines</a></li>
+            </ul>
+          </nav>
+
+          <div>
+            <h4>Contact</h4>
+            <address>
+              <a href="mailto:info@boilerbuild.org">info@boilerbuild.org</a>
+              <br />
+              Purdue University
+              <br />
+              West Lafayette, IN 47907
+            </address>
+            <p style={{ marginTop: "1rem" }}>
+              <Link to="/contact">Send us a message</Link>
+            </p>
+          </div>
+        </div>
+
+        <div className="site-footer__legal">
+          <span>© {new Date().getFullYear()} Boiler Line Design. All rights reserved.</span>
+          <span>A Purdue University student organization</span>
         </div>
       </div>
     </footer>

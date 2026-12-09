@@ -1,153 +1,148 @@
-import React from "react";
-import { Mail, MapPin, Phone, Send } from "lucide-react";
-import { Button } from "../components/ui/button";
-import { Input } from "../components/ui/input";
-import { Textarea } from "../components/ui/textarea";
+import React, { useState } from "react";
+import { PageHead } from "../components/PageHead";
 import { parseCTA } from "../utils/parseMarkdown";
 import { ctaContent } from "../content/data/cta";
 
+const EMAIL = "info@boilerbuild.org";
+
+const interests = [
+  "A home design or community",
+  "Touring a project",
+  "Sponsorship or partnership",
+  "Joining the team",
+  "Something else",
+];
+
+const faqs = [
+  {
+    q: "How can I learn more about a home design?",
+    a: "Each home page includes floor plans, specifications, and a downloadable project packet. Send us a message with any questions and we'll point you to the right details.",
+  },
+  {
+    q: "Can I visit your projects?",
+    a: "We organize occasional tours and open houses. Contact us to schedule a visit or join our mailing list for announcements.",
+  },
+  {
+    q: "How can I join the team?",
+    a: "We recruit new members at the beginning of each semester. Fill out the contact form and we'll reach out with more information.",
+  },
+  {
+    q: "Do you accept sponsors?",
+    a: "Yes! We're always looking for industry partners and sponsors. Reach out to discuss sponsorship opportunities.",
+  },
+];
+
 export function ContactPage() {
-  const ctaData = parseCTA(ctaContent);
+  const cta = parseCTA(ctaContent);
+  const [sent, setSent] = useState(false);
+
+  // There is no form backend, so submitting opens the visitor's email app
+  // with the message already written.
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const subject = String(data.get("subject") || "").trim() || `Inquiry: ${data.get("interest")}`;
+    const body = [
+      String(data.get("message") || "").trim(),
+      "",
+      `Name: ${data.get("name") || "—"}`,
+      `Email: ${data.get("email")}`,
+      `Interested in: ${data.get("interest")}`,
+    ].join("\n");
+
+    window.location.href = `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    setSent(true);
+  }
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Hero Section */}
-      <section className="bg-primary from-muted/50 to-accent/10 py-20">
-        <div className="container mx-auto px-4">
-          <div className="max-w-4xl mx-auto text-center">
-            <h1 className="text-5xl text-foreground mb-6">{ctaData.title}</h1>
-            <p className="text-xl text-white">{ctaData.description}</p>
-          </div>
-        </div>
-      </section>
+    <>
+      <PageHead eyebrow="Contact" title="Get in touch" intro={cta.description} />
 
-      {/* Contact Form & Info */}
-      <section className="py-20">
-        <div className="container mx-auto px-4">
-          <div className="max-w-7xl mx-auto">
-            <div className="grid md:grid-cols-2 gap-12">
-              {/* Contact Form */}
-              <div className="bg-muted/50 p-8 rounded-xl border-2 border-accent/20">
-                <h2 className="text-2xl text-foreground mb-6">Send us a Message</h2>
-                <form className="space-y-6">
-                  <div>
-                    <label className="text-sm text-muted-foreground mb-2 block">Name</label>
-                    <Input 
-                      id="contact-name"
-                      type="text" 
-                      placeholder="Your name" 
-                      className="bg-card border-accent/30 focus:border-accent"
-                      required
-                      aria-describedby="name-error"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="contact-email" className="text-sm text-muted-foreground mb-2 block">Email *</label>
-                    <Input 
-                      id="contact-email"
-                      type="email" 
-                      placeholder="your.email@example.com" 
-                      className="bg-card border-accent/30 focus:border-accent"
-                      required
-                      aria-describedby="email-error"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="contact-subject" className="text-sm text-muted-foreground mb-2 block">Subject</label>
-                    <Input 
-                      id="contact-subject"
-                      type="text" 
-                      placeholder="What's this about?" 
-                      className="bg-card border-accent/30 focus:border-accent"
-                      aria-describedby="subject-error"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="contact-message" className="text-sm text-muted-foreground mb-2 block">Message *</label>
-                    <Textarea 
-                      id="contact-message"
-                      placeholder="Tell us more..." 
-                      rows={6}
-                      className="bg-card border-accent/30 focus:border-accent"
-                      required
-                      aria-describedby="message-error"
-                    />
-                  </div>
-                  <Button 
-                    type="submit"
-                    className="w-full bg-primary hover:bg-accent text-primary-foreground hover:text-accent-foreground transition-all duration-300 flex items-center justify-center gap-2"
-                    aria-describedby="form-status"
-                  >
-                    <Send className="w-4 h-4" />
-                    Send Message
-                  </Button>
-                </form>
+      <section className="section">
+        <div className="container contact-grid">
+          <div>
+            <h2 style={{ marginBottom: "2rem" }}>Send us a message</h2>
+            <form className="form" onSubmit={handleSubmit}>
+              <div className="field">
+                <label htmlFor="contact-name">Name</label>
+                <input id="contact-name" name="name" type="text" autoComplete="name" />
               </div>
-
-              {/* Contact Info */}
+              <div className="field">
+                <label htmlFor="contact-email">Email</label>
+                <input id="contact-email" name="email" type="email" autoComplete="email" required />
+              </div>
+              <div className="field">
+                <label htmlFor="contact-interest">I'm interested in</label>
+                <select id="contact-interest" name="interest" defaultValue={interests[0]}>
+                  {interests.map((item) => (
+                    <option key={item}>{item}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="contact-subject">
+                  Subject <span className="optional">(optional)</span>
+                </label>
+                <input id="contact-subject" name="subject" type="text" />
+              </div>
+              <div className="field">
+                <label htmlFor="contact-message">Message</label>
+                <textarea id="contact-message" name="message" required />
+              </div>
               <div>
-                <h2 className="text-2xl text-foreground mb-6">Get in Touch</h2>
-                <div className="space-y-6 mb-12">
-                  <div className="flex items-start gap-4">
-                    <div className="bg-accent rounded-lg w-12 h-12 flex items-center justify-center flex-shrink-0">
-                      <Mail className="w-6 h-6 text-accent-foreground" />
-                    </div>
-                    <div>
-                      <h3 className="text-lg text-foreground mb-1">Email</h3>
-                      <p className="text-base text-muted-foreground">info@boilerbuild.org</p>
-                      <p className="text-base text-muted-foreground">team@boilerbuild.org</p>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-4">
-                    <div className="bg-accent rounded-lg w-12 h-12 flex items-center justify-center flex-shrink-0">
-                      <MapPin className="w-6 h-6 text-accent-foreground" />
-                    </div>
-                    <div>
-                      <h3 className="text-lg text-foreground mb-1">Location</h3>
-                      <p className="text-base text-muted-foreground">Purdue University</p>
-                      <p className="text-base text-muted-foreground">West Lafayette, IN 47907</p>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-4">
-                    <div className="bg-accent rounded-lg w-12 h-12 flex items-center justify-center flex-shrink-0">
-                      <Phone className="w-6 h-6 text-accent-foreground" />
-                    </div>
-                    <div>
-                      <h3 className="text-lg text-foreground mb-1">Phone</h3>
-                      <p className="text-base text-muted-foreground">(765) 494-4600</p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* FAQ */}
-                <div className="bg-gradient-to-br from-accent/10 to-transparent p-8 rounded-xl border-2 border-accent">
-                  <h3 className="text-xl text-foreground mb-4">Frequently Asked Questions</h3>
-                  <div className="space-y-4">
-                    <div>
-                      <h4 className="text-base text-foreground mb-1">How can I join the team?</h4>
-                      <p className="text-sm text-muted-foreground">
-                        We recruit new members at the beginning of each semester. Fill out the contact form and we'll reach out with more information.
-                      </p>
-                    </div>
-                    <div>
-                      <h4 className="text-base text-foreground mb-1">Can I visit your projects?</h4>
-                      <p className="text-sm text-muted-foreground">
-                        We organize occasional tours and open houses. Contact us to schedule a visit or join our mailing list for announcements.
-                      </p>
-                    </div>
-                    <div>
-                      <h4 className="text-base text-foreground mb-1">Do you accept sponsors?</h4>
-                      <p className="text-sm text-muted-foreground">
-                        Yes! We're always looking for industry partners and sponsors. Reach out to discuss sponsorship opportunities.
-                      </p>
-                    </div>
-                  </div>
-                </div>
+                <button type="submit" className="btn">
+                  Send Message
+                </button>
               </div>
+              <p className="form__note" role="status">
+                {sent
+                  ? "Your email app should now be open with your message ready to send. If nothing opened, write to us directly at " +
+                    EMAIL +
+                    "."
+                  : "Sending opens your email app with this message ready to go."}
+              </p>
+            </form>
+          </div>
+
+          <div>
+            <h2 style={{ marginBottom: "2rem" }}>Contact details</h2>
+            <dl className="contact-details">
+              <div>
+                <dt>Email</dt>
+                <dd>
+                  <a href="mailto:info@boilerbuild.org">info@boilerbuild.org</a>
+                  <br />
+                  <a href="mailto:team@boilerbuild.org">team@boilerbuild.org</a>
+                </dd>
+              </div>
+              <div>
+                <dt>Location</dt>
+                <dd>
+                  Purdue University
+                  <br />
+                  West Lafayette, IN 47907
+                </dd>
+              </div>
+              <div>
+                <dt>Phone</dt>
+                <dd>
+                  <a href="tel:+17654944600">(765) 494-4600</a>
+                </dd>
+              </div>
+            </dl>
+
+            <h2 style={{ marginBottom: "1.25rem", fontSize: "1.5rem" }}>Frequently asked questions</h2>
+            <div className="faq">
+              {faqs.map((item) => (
+                <details key={item.q}>
+                  <summary>{item.q}</summary>
+                  <p>{item.a}</p>
+                </details>
+              ))}
             </div>
           </div>
         </div>
       </section>
-    </div>
+    </>
   );
 }
