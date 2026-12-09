@@ -33,10 +33,10 @@ export async function fetchContent(signal?: AbortSignal): Promise<{ content: Con
 }
 
 /** Turns editable project records into the shape the page components render. */
-export function buildProjects(records: ProjectRecord[]): Project[] {
+export function buildProjects(records: ProjectRecord[], includeHidden = false): Project[] {
   const year = (p: Project) => parseInt(p.year.split("-")[0], 10) || 0;
   return records
-    .filter((record) => record.visible)
+    .filter((record) => includeHidden || record.visible)
     .flatMap((record) => {
       try {
         return [parseProjectDetail(projectToSource(record), record.id)];
@@ -56,31 +56,53 @@ interface ContentState {
 
 const ContentContext = createContext<ContentState | null>(null);
 
+/** The dashboard stores the unsaved draft here so the preview pane can show it. */
+export const DRAFT_KEY = "bld-draft";
+
+function readDraft(raw: string | null): Content | null {
+  try {
+    return raw ? mergeContent(JSON.parse(raw)) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function ContentProvider({ children }: { children: React.ReactNode }) {
   const [content, setContent] = useState<Content | null>(null);
+  // Only the dashboard's preview pane opens the site with ?preview=draft.
+  const [preview] = useState(() => new URLSearchParams(window.location.search).get("preview") === "draft");
 
   useEffect(() => {
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 5000);
     fetchContent(controller.signal).then(({ content }) => {
       window.clearTimeout(timeout);
-      setContent(content);
+      setContent((preview && readDraft(localStorage.getItem(DRAFT_KEY))) || content);
     });
+
+    // Preview mode follows the draft live as it is edited.
+    const onStorage = (event: StorageEvent) => {
+      if (!preview || event.key !== DRAFT_KEY) return;
+      const draft = readDraft(event.newValue);
+      if (draft) setContent(draft);
+    };
+    window.addEventListener("storage", onStorage);
     return () => {
       window.clearTimeout(timeout);
       controller.abort();
+      window.removeEventListener("storage", onStorage);
     };
-  }, []);
+  }, [preview]);
 
   const value = useMemo<ContentState | null>(() => {
     if (!content) return null;
-    const projects = buildProjects(content.projects);
+    const projects = buildProjects(content.projects, preview);
     return {
       content,
       projects,
       projectsById: Object.fromEntries(projects.map((p) => [p.id, p])),
     };
-  }, [content]);
+  }, [content, preview]);
 
   if (!value) return null;
   return <ContentContext.Provider value={value}>{children}</ContentContext.Provider>;

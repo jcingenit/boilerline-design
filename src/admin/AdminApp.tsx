@@ -7,6 +7,16 @@ import { AccountScreen, HistoryScreen, MediaScreen, UsersScreen } from "./screen
 import { TextField } from "./fields";
 import "./admin.css";
 
+/** Public page that shows the work on each screen (null = nothing to preview). */
+const PAGE_FOR_SCREEN: Record<string, string | null> = {
+  projects: "/projects",
+  home: "/",
+  about: "/about",
+  competition: "/competition",
+  faqs: "/contact",
+  contact: "/contact",
+};
+
 const SCREENS: Array<{ id: string; label: string; group: string; node: () => React.ReactNode }> = [
   { id: "projects", label: "Homes & projects", group: "Content", node: () => <ProjectsScreen /> },
   { id: "home", label: "Home page", group: "Content", node: () => <HomeScreen /> },
@@ -62,14 +72,17 @@ function SignIn({ needsSetup, hint, onDone }: { needsSetup: boolean; hint: strin
 }
 
 function Shell({ onSignOut }: { onSignOut: () => void }) {
-  const { user, dirty, saving, save, discard, notice } = useEditor();
+  const { user, dirty, saving, save, discard, notice, previewPath } = useEditor();
+  const [showPreview, setShowPreview] = useState(false);
   const [screen, setScreen] = useState(() => window.location.hash.slice(1) || "projects");
   useEffect(() => { window.location.hash = screen; }, [screen]);
   const current = SCREENS.find((s) => s.id === screen) ?? SCREENS[0];
+  const page = previewPath ?? PAGE_FOR_SCREEN[current.id] ?? null;
+  const previewing = showPreview && page !== null;
   const groups = [...new Set(SCREENS.map((s) => s.group))];
 
   return (
-    <div className="adm-shell">
+    <div className={`adm-shell${previewing ? " adm-shell--preview" : ""}`}>
       <aside className="adm-side">
         <strong className="adm-brand">Boiler Line Design<small>Admin</small></strong>
         {groups.map((g) => (
@@ -92,6 +105,16 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
       <div className="adm-main">
         <div className="adm-bar" role="region" aria-label="Save changes">
           <span>{dirty ? "You have unsaved changes." : "All changes saved."}</span>
+          {page && (
+            <>
+              <a className="adm-btn" href={page} target="_blank" rel="noopener noreferrer">
+                View live page ↗
+              </a>
+              <button type="button" className="adm-btn" aria-pressed={previewing} onClick={() => setShowPreview(!showPreview)}>
+                {previewing ? "Hide preview" : "Preview changes"}
+              </button>
+            </>
+          )}
           {dirty && <button type="button" className="adm-btn" onClick={() => window.confirm("Throw away your unsaved changes?") && discard()}>Discard</button>}
           <button type="button" className="adm-btn adm-btn--primary" disabled={!dirty || saving} onClick={save}>
             {saving ? "Saving…" : "Save & publish"}
@@ -100,6 +123,15 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
         {notice && <p role="status" className={`adm-notice adm-notice--${notice.kind}`}>{notice.text}</p>}
         <main className="adm-content">{current.node()}</main>
       </div>
+      {previewing && (
+        <aside className="adm-preview" aria-label="Preview of unsaved changes">
+          <div className="adm-preview__head">
+            <strong>Preview</strong>
+            <span>Shows your edits before they are published.</span>
+          </div>
+          <iframe key={page} title="Site preview" src={`${page}?preview=draft`} />
+        </aside>
+      )}
     </div>
   );
 }

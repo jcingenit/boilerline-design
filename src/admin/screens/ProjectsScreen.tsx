@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useEditor } from "../store";
 import { AreaField, FileField, ListEditor, SelectField, TextField } from "../fields";
 import type { ProjectRecord } from "../../content/types";
@@ -16,8 +16,12 @@ import type { HomeDesign } from "../../utils/parseMarkdown";
 const STATUS = ["Available", "Completed", "Proposed", "In Progress", "Sold"];
 
 function ProjectEditor({ index, onBack }: { index: number; onBack: () => void }) {
-  const { content, update } = useEditor();
+  const { content, update, setPreviewPath } = useEditor();
   const project = content.projects[index];
+  useEffect(() => {
+    setPreviewPath(`/projects/${project.id}`);
+    return () => setPreviewPath(null);
+  }, [project.id]);
   const edit = (change: (p: ProjectRecord) => void) => update((d) => change(d.projects[index]));
   const meta = (key: string) => project.meta[key] ?? "";
   const setMeta = (key: string) => (value: string) => edit((p) => (p.meta[key] = value));
