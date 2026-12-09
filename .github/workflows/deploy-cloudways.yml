@@ -39,7 +39,18 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: build
           publish_branch: cloudways-dist
-          force_orphan: true
+          # Keep normal (fast-forward) history so Cloudways can always "git pull" the branch.
+          force_orphan: false
           keep_files: false
 
-
+      # Tells Cloudways to pull the new build. Add the URL as a repository secret named
+      # CLOUDWAYS_DEPLOY_WEBHOOK (see ADMIN-GUIDE.md). Skipped if the secret is not set.
+      - name: Trigger Cloudways deployment
+        env:
+          CLOUDWAYS_DEPLOY_WEBHOOK: ${{ secrets.CLOUDWAYS_DEPLOY_WEBHOOK }}
+        run: |
+          if [ -z "$CLOUDWAYS_DEPLOY_WEBHOOK" ]; then
+            echo "CLOUDWAYS_DEPLOY_WEBHOOK is not set; pull the branch manually in Cloudways."
+            exit 0
+          fi
+          curl --fail --silent --show-error --retry 3 --max-time 60 "$CLOUDWAYS_DEPLOY_WEBHOOK"

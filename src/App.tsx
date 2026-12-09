@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { lazy, Suspense, useEffect } from "react";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { Header } from "./components/Header";
 import { Footer } from "./components/Footer";
@@ -9,6 +9,7 @@ import { ProjectDetailPage } from "./pages/ProjectDetailPage";
 import { CompetitionPage } from "./pages/CompetitionPage";
 import { ContactPage } from "./pages/ContactPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
+import { ContentProvider } from "./content/ContentContext";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -18,16 +19,18 @@ function ScrollToTop() {
   return null;
 }
 
-export default function App() {
+const AdminApp = lazy(() => import("./admin/AdminApp"));
+
+function PublicSite() {
+  const { pathname } = useLocation();
   return (
-    <BrowserRouter>
-      <ScrollToTop />
+    <ContentProvider>
       <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
         <a href="#main" className="skip-link">
           Skip to content
         </a>
         <Header />
-        <main id="main">
+        <main id="main" key={pathname} className="page-transition">
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/about" element={<AboutPage />} />
@@ -42,6 +45,25 @@ export default function App() {
         </main>
         <Footer />
       </div>
+    </ContentProvider>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <ScrollToTop />
+      <Routes>
+        <Route
+          path="/admin/*"
+          element={
+            <Suspense fallback={null}>
+              <AdminApp />
+            </Suspense>
+          }
+        />
+        <Route path="*" element={<PublicSite />} />
+      </Routes>
     </BrowserRouter>
   );
 }

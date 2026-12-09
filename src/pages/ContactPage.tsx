@@ -1,9 +1,6 @@
 import React, { useState } from "react";
 import { PageHead } from "../components/PageHead";
-import { parseCTA } from "../utils/parseMarkdown";
-import { ctaContent } from "../content/data/cta";
-
-const EMAIL = "info@boilerbuild.org";
+import { useContent } from "../content/ContentContext";
 
 const interests = [
   "A home design or community",
@@ -13,31 +10,14 @@ const interests = [
   "Something else",
 ];
 
-const faqs = [
-  {
-    q: "How can I learn more about a home design?",
-    a: "Each home page includes floor plans, specifications, and a downloadable project packet. Send us a message with any questions and we'll point you to the right details.",
-  },
-  {
-    q: "Can I visit your projects?",
-    a: "We organize occasional tours and open houses. Contact us to schedule a visit or join our mailing list for announcements.",
-  },
-  {
-    q: "How can I join the team?",
-    a: "We recruit new members at the beginning of each semester. Fill out the contact form and we'll reach out with more information.",
-  },
-  {
-    q: "Do you accept sponsors?",
-    a: "Yes! We're always looking for industry partners and sponsors. Reach out to discuss sponsorship opportunities.",
-  },
-];
-
 export function ContactPage() {
-  const cta = parseCTA(ctaContent);
-  const [sent, setSent] = useState(false);
+  const { cta, site, faqs } = useContent().content;
+  const EMAIL = site.email;
+  const [draft, setDraft] = useState<{ subject: string; body: string } | null>(null);
+  const [copied, setCopied] = useState(false);
 
-  // There is no form backend, so submitting opens the visitor's email app
-  // with the message already written.
+  // There is no form backend, so submitting opens the visitor's email app with the
+  // message written. Webmail and copy options are offered in case no app opens.
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -50,8 +30,27 @@ export function ContactPage() {
       `Interested in: ${data.get("interest")}`,
     ].join("\n");
 
-    window.location.href = `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    setSent(true);
+    setDraft({ subject, body });
+    setCopied(false);
+    window.location.href = mailtoLink(subject, body);
+  }
+
+  const q = (v: string) => encodeURIComponent(v);
+  const mailtoLink = (subject: string, body: string) => `mailto:${EMAIL}?subject=${q(subject)}&body=${q(body)}`;
+  const gmailLink = (d: { subject: string; body: string }) =>
+    `https://mail.google.com/mail/?view=cm&fs=1&to=${q(EMAIL)}&su=${q(d.subject)}&body=${q(d.body)}`;
+  const outlookLink = (d: { subject: string; body: string }) =>
+    `https://outlook.office.com/mail/deeplink/compose?to=${q(EMAIL)}&subject=${q(d.subject)}&body=${q(d.body)}`;
+
+  async function copyMessage() {
+    if (!draft) return;
+    const text = `To: ${EMAIL}\nSubject: ${draft.subject}\n\n${draft.body}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
   }
 
   return (
@@ -95,12 +94,26 @@ export function ContactPage() {
                 </button>
               </div>
               <p className="form__note" role="status">
-                {sent
-                  ? "Your email app should now be open with your message ready to send. If nothing opened, write to us directly at " +
-                    EMAIL +
-                    "."
+                {draft
+                  ? `Your email app should now be open with your message ready to send. Nothing opened? Use one of the options below, or write to ${EMAIL}.`
                   : "Sending opens your email app with this message ready to go."}
               </p>
+              {draft && (
+                <div className="form__alt">
+                  <a className="btn btn--secondary" href={mailtoLink(draft.subject, draft.body)}>
+                    Open email app
+                  </a>
+                  <a className="btn btn--secondary" href={gmailLink(draft)} target="_blank" rel="noopener noreferrer">
+                    Gmail
+                  </a>
+                  <a className="btn btn--secondary" href={outlookLink(draft)} target="_blank" rel="noopener noreferrer">
+                    Outlook
+                  </a>
+                  <button type="button" className="btn btn--secondary" onClick={copyMessage}>
+                    {copied ? "Copied" : "Copy message"}
+                  </button>
+                </div>
+              )}
             </form>
           </div>
 
@@ -110,23 +123,30 @@ export function ContactPage() {
               <div>
                 <dt>Email</dt>
                 <dd>
-                  <a href="mailto:info@boilerbuild.org">info@boilerbuild.org</a>
-                  <br />
-                  <a href="mailto:team@boilerbuild.org">team@boilerbuild.org</a>
+                  <a href={`mailto:${site.email}`}>{site.email}</a>
+                  {site.teamEmail && (
+                    <>
+                      <br />
+                      <a href={`mailto:${site.teamEmail}`}>{site.teamEmail}</a>
+                    </>
+                  )}
                 </dd>
               </div>
               <div>
                 <dt>Location</dt>
                 <dd>
-                  Purdue University
-                  <br />
-                  West Lafayette, IN 47907
+                  {site.addressLines.map((line, i) => (
+                    <React.Fragment key={i}>
+                      {i > 0 && <br />}
+                      {line}
+                    </React.Fragment>
+                  ))}
                 </dd>
               </div>
               <div>
                 <dt>Phone</dt>
                 <dd>
-                  <a href="tel:+17654944600">(765) 494-4600</a>
+                  <a href={`tel:${site.phone.replace(/[^+\d]/g, "")}`}>{site.phone}</a>
                 </dd>
               </div>
             </dl>

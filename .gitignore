@@ -43,3 +43,7 @@ Thumbs.db
 coverage/
 
 
+
+# CMS runtime data (created on the server, never committed)
+public/uploads/
+public/cms-private/

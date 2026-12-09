@@ -1,0 +1,10 @@
+# The API must never be cached, and the shared helper file must never be served on its own.
+<IfModule mod_headers.c>
+  Header set Cache-Control "no-store"
+</IfModule>
+
+<Files "bootstrap.php">
+  Require all denied
+</Files>
+
+Options -Indexes

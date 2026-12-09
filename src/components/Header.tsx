@@ -1,6 +1,7 @@
 import React from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { Menu, X } from "lucide-react";
+import { useContent } from "../content/ContentContext";
 
 const links = [
   { to: "/projects", label: "Our Homes" },
@@ -11,6 +12,7 @@ const links = [
 export function Header() {
   const [open, setOpen] = React.useState(false);
   const { pathname } = useLocation();
+  const { site } = useContent().content;
 
   // Close the mobile menu after navigating.
   React.useEffect(() => {
@@ -26,11 +28,11 @@ export function Header() {
   return (
     <header className="site-header">
       <div className="container site-header__bar">
-        <Link to="/" className="brand" aria-label="Boiler Line Design home">
+        <Link to="/" className="brand" aria-label={`${site.name} home`}>
           <img src="/images/logos/bld-logo-black.png" alt="" width="38" height="38" />
           <span className="brand__text">
-            <span className="brand__name">Boiler Line Design</span>
-            <span className="brand__tag">Purdue University</span>
+            <span className="brand__name">{site.name}</span>
+            <span className="brand__tag">{site.tagline}</span>
           </span>
         </Link>
 

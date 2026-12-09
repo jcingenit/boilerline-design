@@ -108,7 +108,7 @@ export function parseMarkdown(markdown: string): ParsedSection[] {
 /**
  * Parse frontmatter from markdown (YAML between --- delimiters)
  */
-function parseFrontmatter(markdown: string): { frontmatter: Record<string, any>, content: string } {
+export function parseFrontmatter(markdown: string): { frontmatter: Record<string, any>, content: string } {
   if (!markdown.trim().startsWith('---')) {
     return { frontmatter: {}, content: markdown };
   }
@@ -244,6 +244,139 @@ function hasFrontmatter(markdown: string): boolean {
   return markdown.trim().startsWith('---');
 }
 
+export interface HomeDesign {
+  name: string;
+  type: string;
+  bedrooms: string;
+  bathrooms: string;
+  sqft: string;
+  description: string;
+  imageUrl?: string;
+  stats?: Array<{ label: string; value: string }>;
+}
+
+/**
+ * Parse the contents of a "Home Designs" section into individual designs.
+ */
+export function parseHomeDesigns(homeDesignsContent: string): HomeDesign[] {
+  const homeDesigns: HomeDesign[] = [];
+  
+  if (homeDesignsContent) {
+    const lines = homeDesignsContent.split('\n');
+    let currentDesign: any = null;
+    
+    for (const line of lines) {
+      if (line.startsWith('### ')) {
+        // Save previous design if exists
+        if (currentDesign) {
+          homeDesigns.push(currentDesign);
+        }
+        // Start new design
+        currentDesign = {
+          name: line.replace('### ', '').trim(),
+          type: '',
+          bedrooms: '',
+          bathrooms: '',
+          sqft: '',
+          description: '',
+          imageUrl: '',
+          stats: []
+        };
+      } else if (currentDesign && line.trim()) {
+        if (line.includes('|')) {
+          // Pipe-delimited summary line, e.g.
+          //   "Two-Story | 3 Bed | 2.5 Bath | 2,800 sq ft"
+          //   "2,782 SF | 3 Bedrooms | 2.5 Bathrooms | 3-Car Garage"
+          // Each part is identified by what it says, not by its position.
+          for (const part of line.split('|').map(p => p.trim()).filter(Boolean)) {
+            if (/\bbed/i.test(part)) {
+              currentDesign.bedrooms = part.replace(/\s*Bed(room)?s?/i, '').trim();
+            } else if (/\bbath/i.test(part)) {
+              currentDesign.bathrooms = part.replace(/\s*Bath(room)?s?/i, '').trim();
+            } else if (/garage/i.test(part)) {
+              currentDesign.stats.push({ label: 'Garage', value: part });
+            } else if (/sq\s*ft|\bSF\b/i.test(part)) {
+              currentDesign.sqft = part;
+            } else if (/^(Ranch|Two[- ]Story|Single[- ]Story|Loft)/i.test(part)) {
+              currentDesign.type = part;
+            }
+          }
+        } else if (line.includes('Image:')) {
+          // Parse image URL - handle format: "Image: `/path/to/image.png`"
+          let imageLine = line.split('Image:')[1] || '';
+          imageLine = imageLine.trim();
+          // Remove backticks and extra slashes if present
+          imageLine = imageLine.replace(/^`|`$/g, '').trim();
+          // Ensure it starts with /
+          if (imageLine && !imageLine.startsWith('/')) {
+            imageLine = '/' + imageLine;
+          }
+          if (imageLine) {
+            currentDesign.imageUrl = imageLine;
+          }
+        } else if (line.trim().startsWith('-')) {
+          // Parse stats/details like "- Energy Rating: HERS 55" or "- HERS 58"
+          if (!currentDesign.stats) {
+            currentDesign.stats = [];
+          }
+          const statLine = line.trim().replace(/^-\s*/, '');
+          const colonIndex = statLine.indexOf(':');
+          if (colonIndex > 0) {
+            // Format: "Energy Rating: HERS 55"
+            const label = statLine.substring(0, colonIndex).trim();
+            const value = statLine.substring(colonIndex + 1).trim();
+            currentDesign.stats.push({ label, value });
+          } else {
+            // Format: "- HERS 58" or "- 2-Car Garage" - treat as description or stat
+            // Check if it looks like a stat (contains numbers/ratings)
+            if (statLine.match(/\d+/) || statLine.includes('HERS') || statLine.includes('Garage') || statLine.includes('Car') || statLine.includes('Stories')) {
+              // Try to parse as stat
+              // Try to extract label and value
+              if (statLine.includes('HERS')) {
+                const hersMatch = statLine.match(/HERS\s+(\d+)/i);
+                if (hersMatch) {
+                  currentDesign.stats.push({ label: 'Energy Rating', value: `HERS ${hersMatch[1]}` });
+                } else {
+                  currentDesign.stats.push({ label: 'Energy Rating', value: statLine });
+                }
+              } else if (statLine.includes('Garage') || statLine.includes('Car')) {
+                currentDesign.stats.push({ label: 'Garage', value: statLine });
+              } else if (statLine.includes('Stories')) {
+                currentDesign.stats.push({ label: 'Stories', value: statLine });
+              } else {
+                currentDesign.stats.push({ label: 'Details', value: statLine });
+              }
+            } else {
+              // Add to description
+              if (currentDesign.description) {
+                currentDesign.description += ' ' + statLine;
+              } else {
+                currentDesign.description = statLine;
+              }
+            }
+          }
+        } else if (line.trim() === '**Details**' || line.trim() === 'Details' || line.trim().startsWith('**Details**')) {
+          // Skip the Details header
+          continue;
+        } else if (!line.startsWith('**') && line.trim() && !line.startsWith('###') && !line.startsWith('Details')) {
+          // Description line (not a special field or heading)
+          if (currentDesign.description) {
+            currentDesign.description += ' ' + line.trim();
+          } else {
+            currentDesign.description = line.trim();
+          }
+        }
+      }
+    }
+    
+    // Add the last design
+    if (currentDesign) {
+      homeDesigns.push(currentDesign);
+    }
+  }
+  return homeDesigns;
+}
+
 /**
  * Parse a project detail markdown file
  */
@@ -269,133 +402,7 @@ export function parseProjectDetail(markdown: string, filename?: string): Project
     const homeDesignsContent = sectionMap['Home Designs'] || 
                                 sectionMap['Thoughtfully Designed Homes'] || 
                                 sectionMap['Available Home Designs'] || '';
-    const homeDesigns: Array<{
-      name: string;
-      type: string;
-      bedrooms: string;
-      bathrooms: string;
-      sqft: string;
-      description: string;
-      imageUrl?: string;
-      stats?: Array<{
-        label: string;
-        value: string;
-      }>;
-    }> = [];
-    
-    if (homeDesignsContent) {
-      const lines = homeDesignsContent.split('\n');
-      let currentDesign: any = null;
-      
-      for (const line of lines) {
-        if (line.startsWith('### ')) {
-          // Save previous design if exists
-          if (currentDesign) {
-            homeDesigns.push(currentDesign);
-          }
-          // Start new design
-          currentDesign = {
-            name: line.replace('### ', '').trim(),
-            type: '',
-            bedrooms: '',
-            bathrooms: '',
-            sqft: '',
-            description: '',
-            imageUrl: '',
-            stats: []
-          };
-        } else if (currentDesign && line.trim()) {
-          if (line.includes('|')) {
-            // Pipe-delimited summary line, e.g.
-            //   "Two-Story | 3 Bed | 2.5 Bath | 2,800 sq ft"
-            //   "2,782 SF | 3 Bedrooms | 2.5 Bathrooms | 3-Car Garage"
-            // Each part is identified by what it says, not by its position.
-            for (const part of line.split('|').map(p => p.trim()).filter(Boolean)) {
-              if (/\bbed/i.test(part)) {
-                currentDesign.bedrooms = part.replace(/\s*Bed(room)?s?/i, '').trim();
-              } else if (/\bbath/i.test(part)) {
-                currentDesign.bathrooms = part.replace(/\s*Bath(room)?s?/i, '').trim();
-              } else if (/garage/i.test(part)) {
-                currentDesign.stats.push({ label: 'Garage', value: part });
-              } else if (/sq\s*ft|\bSF\b/i.test(part)) {
-                currentDesign.sqft = part;
-              } else if (/^(Ranch|Two[- ]Story|Single[- ]Story|Loft)/i.test(part)) {
-                currentDesign.type = part;
-              }
-            }
-          } else if (line.includes('Image:')) {
-            // Parse image URL - handle format: "Image: `/path/to/image.png`"
-            let imageLine = line.split('Image:')[1] || '';
-            imageLine = imageLine.trim();
-            // Remove backticks and extra slashes if present
-            imageLine = imageLine.replace(/^`|`$/g, '').trim();
-            // Ensure it starts with /
-            if (imageLine && !imageLine.startsWith('/')) {
-              imageLine = '/' + imageLine;
-            }
-            if (imageLine) {
-              currentDesign.imageUrl = imageLine;
-            }
-          } else if (line.trim().startsWith('-')) {
-            // Parse stats/details like "- Energy Rating: HERS 55" or "- HERS 58"
-            if (!currentDesign.stats) {
-              currentDesign.stats = [];
-            }
-            const statLine = line.trim().replace(/^-\s*/, '');
-            const colonIndex = statLine.indexOf(':');
-            if (colonIndex > 0) {
-              // Format: "Energy Rating: HERS 55"
-              const label = statLine.substring(0, colonIndex).trim();
-              const value = statLine.substring(colonIndex + 1).trim();
-              currentDesign.stats.push({ label, value });
-            } else {
-              // Format: "- HERS 58" or "- 2-Car Garage" - treat as description or stat
-              // Check if it looks like a stat (contains numbers/ratings)
-              if (statLine.match(/\d+/) || statLine.includes('HERS') || statLine.includes('Garage') || statLine.includes('Car') || statLine.includes('Stories')) {
-                // Try to parse as stat
-                // Try to extract label and value
-                if (statLine.includes('HERS')) {
-                  const hersMatch = statLine.match(/HERS\s+(\d+)/i);
-                  if (hersMatch) {
-                    currentDesign.stats.push({ label: 'Energy Rating', value: `HERS ${hersMatch[1]}` });
-                  } else {
-                    currentDesign.stats.push({ label: 'Energy Rating', value: statLine });
-                  }
-                } else if (statLine.includes('Garage') || statLine.includes('Car')) {
-                  currentDesign.stats.push({ label: 'Garage', value: statLine });
-                } else if (statLine.includes('Stories')) {
-                  currentDesign.stats.push({ label: 'Stories', value: statLine });
-                } else {
-                  currentDesign.stats.push({ label: 'Details', value: statLine });
-                }
-              } else {
-                // Add to description
-                if (currentDesign.description) {
-                  currentDesign.description += ' ' + statLine;
-                } else {
-                  currentDesign.description = statLine;
-                }
-              }
-            }
-          } else if (line.trim() === '**Details**' || line.trim() === 'Details' || line.trim().startsWith('**Details**')) {
-            // Skip the Details header
-            continue;
-          } else if (!line.startsWith('**') && line.trim() && !line.startsWith('###') && !line.startsWith('Details')) {
-            // Description line (not a special field or heading)
-            if (currentDesign.description) {
-              currentDesign.description += ' ' + line.trim();
-            } else {
-              currentDesign.description = line.trim();
-            }
-          }
-        }
-      }
-      
-      // Add the last design
-      if (currentDesign) {
-        homeDesigns.push(currentDesign);
-      }
-    }
+    const homeDesigns = parseHomeDesigns(homeDesignsContent);
     
     // Use image from frontmatter, or first image from gallery, or empty
     const firstImage = frontmatterProject.image || frontmatterProject.hero_image || (gallery.length > 0 ? gallery[0] : '');

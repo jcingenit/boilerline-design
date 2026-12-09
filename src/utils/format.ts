@@ -11,3 +11,11 @@ export function slugify(text: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
 }
+
+/** Only allow links an editor could reasonably mean; blocks things like javascript: URLs. */
+export function safeUrl(url: string): string {
+  const value = (url ?? "").trim();
+  return /^(\/(?!\/)|https?:\/\/|mailto:|tel:)/i.test(value) ? value : "#";
+}
+
+export const isInternal = (url: string) => /^\/(?!\/)/.test(url.trim());

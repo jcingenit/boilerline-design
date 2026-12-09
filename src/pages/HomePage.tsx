@@ -3,18 +3,16 @@ import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { CTASection } from "../components/CTASection";
 import { ProjectCard } from "../components/ProjectCard";
-import { parseHero, parseValues } from "../utils/parseMarkdown";
-import { allProjects } from "../utils/projectsData";
+import { useContent } from "../content/ContentContext";
 import { formatSquareFeet } from "../utils/format";
-import { heroContent } from "../content/data/hero";
-import { valuesContent } from "../content/data/values";
 
 export function HomePage() {
-  const hero = parseHero(heroContent);
-  const values = parseValues(valuesContent);
+  const { content, projects } = useContent();
+  const { home } = content;
+  const values = home.values;
 
-  // Most recent project; ties keep their authored order.
-  const featured = allProjects[0];
+  // The project chosen in the dashboard, otherwise the most recent one.
+  const featured = projects.find((p) => p.id === home.featuredProjectId) ?? projects[0];
   const featuredSpec = featured?.frontmatterProject;
 
   return (
@@ -22,9 +20,9 @@ export function HomePage() {
       <section className="hero">
         <div className="container hero__grid">
           <div>
-            <span className="eyebrow">Purdue University · NAHB Student Competition</span>
-            <h1>{hero.title}</h1>
-            <p className="lead">{hero.description}</p>
+            <span className="eyebrow">{home.eyebrow}</span>
+            <h1>{home.heroTitle}</h1>
+            <p className="lead">{home.heroDescription}</p>
             <div className="button-row">
               <Link to="/projects" className="btn">
                 Explore Our Homes
@@ -36,8 +34,8 @@ export function HomePage() {
           </div>
           <div className="hero__media">
             <img
-              src="/images/projects/custom/slayter-ridge-boiler-line-design.jpg"
-              alt="Great room with stone fireplace and lake views in the Slayter Ridge design"
+              src={home.heroImage}
+              alt=""
             />
           </div>
         </div>
@@ -117,7 +115,7 @@ export function HomePage() {
             </p>
           </div>
           <div className="card-grid card-grid--two">
-            {allProjects.slice(0, 4).map((project) => (
+            {projects.slice(0, 4).map((project) => (
               <ProjectCard key={project.id} project={project} />
             ))}
           </div>

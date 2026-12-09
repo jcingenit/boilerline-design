@@ -5,11 +5,12 @@ import { Gallery } from "../components/Gallery";
 import { HomePlans } from "../components/HomePlans";
 import { MarkdownBlocks } from "../components/MarkdownBlocks";
 import { NotFoundPage } from "./NotFoundPage";
-import { projectsById } from "../utils/projectsData";
-import { formatSquareFeet, slugify } from "../utils/format";
+import { useContent } from "../content/ContentContext";
+import { formatSquareFeet, safeUrl, slugify } from "../utils/format";
 
 export function ProjectDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const { projectsById, content } = useContent();
   const project = id ? projectsById[id] : undefined;
   const spec = project?.frontmatterProject;
 
@@ -76,7 +77,7 @@ export function ProjectDetailPage() {
           </div>
           {heroImage && (
             <div className="detail-hero__media">
-              <img src={heroImage} alt={`${project.title} rendering`} />
+              <img src={safeUrl(heroImage)} alt={`${project.title} rendering`} />
             </div>
           )}
         </div>
@@ -122,7 +123,7 @@ export function ProjectDetailPage() {
                   timeline.
                 </p>
               </div>
-              <a className="btn" href={spec.pdf_packet} target="_blank" rel="noopener noreferrer">
+              <a className="btn" href={safeUrl(spec.pdf_packet)} target="_blank" rel="noopener noreferrer">
                 <Download aria-hidden="true" /> Download Project Portfolio (PDF)
               </a>
             </div>
@@ -198,7 +199,7 @@ export function ProjectDetailPage() {
               </p>
             </div>
             <div className="button-row">
-              <a className="btn" href={`mailto:info@boilerlinedesign.co?subject=${encodeURIComponent(`Inquiry: ${project.title}`)}`}>
+              <a className="btn" href={`mailto:${content.site.inquiryEmail}?subject=${encodeURIComponent(`Inquiry: ${project.title}`)}`}>
                 <Mail aria-hidden="true" /> Email Us
               </a>
               <Link className="btn btn--secondary" to="/contact">

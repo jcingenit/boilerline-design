@@ -2,13 +2,11 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { PageHead } from "../components/PageHead";
 import { CTASection } from "../components/CTASection";
-import { parseAbout, parseValues } from "../utils/parseMarkdown";
-import { aboutContent } from "../content/data/about";
-import { valuesContent } from "../content/data/values";
+import { useContent } from "../content/ContentContext";
 
 export function AboutPage() {
-  const about = parseAbout(aboutContent);
-  const values = parseValues(valuesContent);
+  const { about, home } = useContent().content;
+  const values = home.values;
 
   return (
     <>
@@ -18,21 +16,9 @@ export function AboutPage() {
         <div className="container split">
           <div className="prose">
             <h2>Our story</h2>
-            <p>
-              Founded at Purdue University, Boiler Line Design represents the culmination of innovative thinking and
-              practical engineering excellence. Our team brings together students from diverse engineering disciplines,
-              united by a common goal: to revolutionize affordable housing through sustainable design.
-            </p>
-            <p>
-              Since our inception, we've competed in the prestigious NAHB Student Competition, earning recognition for
-              our innovative approaches to modern housing challenges. Our projects blend cutting-edge technology with
-              practical solutions that address real-world needs.
-            </p>
-            <p>
-              We believe that exceptional housing should be accessible to everyone. Through modular design, sustainable
-              materials, and smart technology integration, we're creating homes that are not just shelter, but platforms
-              for improved quality of life.
-            </p>
+            {about.story.map((paragraph, i) => (
+              <p key={i}>{paragraph}</p>
+            ))}
             <p style={{ marginTop: "1.75rem" }}>
               <Link to="/projects" className="text-link">
                 See the homes we've designed
@@ -41,11 +27,11 @@ export function AboutPage() {
           </div>
           <figure className="figure">
             <img
-              src="/images/projects/custom/slayter-ridge-3.png"
-              alt="Exterior rendering of a home designed by Boiler Line Design"
+              src={about.image}
+              alt=""
               loading="lazy"
             />
-            <figcaption>Building tomorrow's homes with today's innovation.</figcaption>
+            {about.caption && <figcaption>{about.caption}</figcaption>}
           </figure>
         </div>
       </section>

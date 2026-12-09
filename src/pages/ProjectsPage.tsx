@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { PageHead } from "../components/PageHead";
 import { ProjectCard } from "../components/ProjectCard";
 import { CTASection } from "../components/CTASection";
-import { allProjects } from "../utils/projectsData";
+import { useContent } from "../content/ContentContext";
 
 type Filter = "all" | "custom" | "production";
 
@@ -32,7 +32,8 @@ const tabs: Array<{ filter: Filter; to: string; label: string }> = [
 ];
 
 export function ProjectsPage({ filter }: { filter: Filter }) {
-  const projects = filter === "all" ? allProjects : allProjects.filter((p) => p.buildType === filter);
+  const all = useContent().projects;
+  const projects = filter === "all" ? all : all.filter((p) => p.buildType === filter);
 
   return (
     <>

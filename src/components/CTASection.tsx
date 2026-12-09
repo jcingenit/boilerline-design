@@ -1,10 +1,9 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { parseCTA } from "../utils/parseMarkdown";
-import { ctaContent } from "../content/data/cta";
+import { useContent } from "../content/ContentContext";
 
 export function CTASection() {
-  const { title, description } = parseCTA(ctaContent);
+  const { title, description } = useContent().content.cta;
 
   return (
     <section className="cta" aria-labelledby="cta-title">
