@@ -7,7 +7,7 @@ import { AccountScreen, HistoryScreen, MediaScreen, UsersScreen } from "./screen
 import { TextField } from "./fields";
 import "./admin.css";
 
-/** Public page that shows the work on each screen (null = nothing to preview). */
+/** Public page that shows the work on each screen (null = no matching page). */
 const PAGE_FOR_SCREEN: Record<string, string | null> = {
   projects: "/projects",
   home: "/",
@@ -72,20 +72,17 @@ function SignIn({ needsSetup, hint, onDone }: { needsSetup: boolean; hint: strin
 }
 
 function Shell({ onSignOut }: { onSignOut: () => void }) {
-  const { user, dirty, saving, save, discard, notice, previewPath } = useEditor();
-  const [showPreview, setShowPreview] = useState(false);
+  const { user, dirty, saving, save, discard, notice } = useEditor();
   const [screen, setScreen] = useState(() => window.location.hash.slice(1) || "projects");
-  useEffect(() => { window.location.hash = screen; }, [screen]);
+  useEffect(() => { window.location.hash = screen; window.scrollTo(0, 0); }, [screen]);
   const current = SCREENS.find((s) => s.id === screen) ?? SCREENS[0];
-  // Hosts redirect /about to /about/ (sometimes to plain http), which a secure preview frame
-  // blocks, so always link to the trailing-slash form.
-  const rawPage = previewPath ?? PAGE_FOR_SCREEN[current.id] ?? null;
+  // Trailing slash avoids the host redirecting to plain http.
+  const rawPage = PAGE_FOR_SCREEN[current.id] ?? null;
   const page = rawPage === null ? null : rawPage.replace(/\/+$/, "") + "/";
-  const previewing = showPreview && page !== null;
   const groups = [...new Set(SCREENS.map((s) => s.group))];
 
   return (
-    <div className={`adm-shell${previewing ? " adm-shell--preview" : ""}`}>
+    <div className="adm-shell">
       <aside className="adm-side">
         <strong className="adm-brand">Boiler Line Design<small>Admin</small></strong>
         {groups.map((g) => (
@@ -102,21 +99,16 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
         <div className="adm-side__foot">
           <a href="/" target="_blank" rel="noopener noreferrer">View website ↗</a>
           <span>{user.name}</span>
-          <button type="button" onClick={onSignOut}>Sign out</button>
+          <button type="button" onClick={() => { if (!dirty || window.confirm("You have unsaved changes that will be lost. Sign out anyway?")) onSignOut(); }}>Sign out</button>
         </div>
       </aside>
       <div className="adm-main">
         <div className="adm-bar" role="region" aria-label="Save changes">
           <span>{dirty ? "You have unsaved changes." : "All changes saved."}</span>
           {page && (
-            <>
-              <a className="adm-btn" href={page} target="_blank" rel="noopener noreferrer">
-                View live page ↗
-              </a>
-              <button type="button" className="adm-btn" aria-pressed={previewing} onClick={() => setShowPreview(!showPreview)}>
-                {previewing ? "Hide preview" : "Preview changes"}
-              </button>
-            </>
+            <a className="adm-btn" href={page} target="_blank" rel="noopener noreferrer">
+              View live page ↗
+            </a>
           )}
           {dirty && <button type="button" className="adm-btn" onClick={() => window.confirm("Throw away your unsaved changes?") && discard()}>Discard</button>}
           <button type="button" className="adm-btn adm-btn--primary" disabled={!dirty || saving} onClick={save}>
@@ -126,15 +118,6 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
         {notice && <p role="status" className={`adm-notice adm-notice--${notice.kind}`}>{notice.text}</p>}
         <main className="adm-content">{current.node()}</main>
       </div>
-      {previewing && (
-        <aside className="adm-preview" aria-label="Preview of unsaved changes">
-          <div className="adm-preview__head">
-            <strong>Preview</strong>
-            <span>Shows your edits before they are published.</span>
-          </div>
-          <iframe key={page} title="Site preview" src={`${page}?preview=draft`} />
-        </aside>
-      )}
     </div>
   );
 }
@@ -144,6 +127,7 @@ export default function AdminApp() {
 
   useEffect(() => {
     document.title = "Admin | Boiler Line Design";
+    localStorage.removeItem("bld-draft"); // left over from the removed preview tool
     const robots = document.createElement("meta");
     robots.name = "robots";
     robots.content = "noindex,nofollow";

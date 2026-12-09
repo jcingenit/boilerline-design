@@ -135,6 +135,7 @@ export function UsersScreen() {
   const { say, user } = useEditor();
   const [users, setUsers] = useState<AdminUser[] | null>(null);
   const [form, setForm] = useState({ name: "", email: "", role: "editor", password: "" });
+  const [resetting, setResetting] = useState<{ id: string; password: string } | null>(null);
   const [log, setLog] = useState<Array<{ time: string; user: string; action: string }>>([]);
   const load = () => api.users().then((r) => setUsers(r.items)).catch((e) => say("error", errorText(e)));
   useEffect(() => { load(); api.audit().then((r) => setLog(r.items)).catch(() => {}); }, []);
@@ -151,11 +152,18 @@ export function UsersScreen() {
             <li key={u.id} className="adm-row">
               <span><strong>{u.name}</strong><small>{u.email} · {u.role === "admin" ? "Administrator" : "Editor"}</small></span>
               <span className="adm-card__actions">
-                <button type="button" className="adm-btn" onClick={async () => {
-                  const password = window.prompt(`New password for ${u.name} (at least 10 characters):`);
-                  if (!password) return;
-                  try { await api.resetPassword(u.id, password); say("success", "Password updated."); } catch (e) { say("error", errorText(e)); }
-                }}>Reset password</button>
+                {resetting?.id === u.id ? (
+                  <form className="adm-inline" onSubmit={async (e) => {
+                    e.preventDefault();
+                    try { await api.resetPassword(u.id, resetting.password); say("success", "Password updated."); setResetting(null); } catch (err) { say("error", errorText(err)); }
+                  }}>
+                    <input type="password" autoFocus placeholder="New password (10+ characters)" aria-label={`New password for ${u.name}`} value={resetting.password} onChange={(e) => setResetting({ id: u.id, password: e.target.value })} />
+                    <button className="adm-btn adm-btn--primary" disabled={resetting.password.length < 10}>Save</button>
+                    <button type="button" className="adm-btn" onClick={() => setResetting(null)}>Cancel</button>
+                  </form>
+                ) : (
+                  <button type="button" className="adm-btn" onClick={() => setResetting({ id: u.id, password: "" })}>Reset password</button>
+                )}
                 {u.id !== user.id && (
                   <button type="button" className="adm-btn adm-btn--danger" onClick={async () => {
                     if (!window.confirm(`Delete ${u.name}'s account?`)) return;

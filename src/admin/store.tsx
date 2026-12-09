@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { Content } from "../content/types";
-import { DRAFT_KEY, fetchContent } from "../content/ContentContext";
+import { fetchContent } from "../content/ContentContext";
 import { AdminUser, api, ApiError } from "./api";
 
 interface EditorState {
@@ -15,9 +15,6 @@ interface EditorState {
   discard: () => Promise<void>;
   replaceFromServer: (content: Content, version: string) => void;
   say: (kind: "success" | "error", text: string) => void;
-  /** The site page the preview pane should show for the current editor. */
-  previewPath: string | null;
-  setPreviewPath: (path: string | null) => void;
 }
 
 const EditorContext = createContext<EditorState | null>(null);
@@ -27,7 +24,6 @@ export function EditorProvider({ user, children }: { user: AdminUser; children: 
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<EditorState["notice"]>(null);
-  const [previewPath, setPreviewPath] = useState<string | null>(null);
   const version = useRef("");
   const timer = useRef<number>();
 
@@ -47,13 +43,6 @@ export function EditorProvider({ user, children }: { user: AdminUser; children: 
   useEffect(() => {
     load();
   }, [load]);
-
-  // Share the working draft with the preview pane (same browser, same site).
-  useEffect(() => {
-    if (!content) return;
-    const id = window.setTimeout(() => localStorage.setItem(DRAFT_KEY, JSON.stringify(content)), 250);
-    return () => window.clearTimeout(id);
-  }, [content]);
 
   // Warn before leaving with unsaved edits.
   useEffect(() => {
@@ -75,8 +64,6 @@ export function EditorProvider({ user, children }: { user: AdminUser; children: 
       saving,
       notice,
       say,
-      previewPath,
-      setPreviewPath,
       update: (change) => {
         setContent((current) => {
           const draft = structuredClone(current!);
@@ -105,7 +92,7 @@ export function EditorProvider({ user, children }: { user: AdminUser; children: 
         setDirty(false);
       },
     };
-  }, [content, dirty, saving, notice, user, load, say, previewPath]);
+  }, [content, dirty, saving, notice, user, load, say]);
 
   if (!value) return <p className="adm-loading">Loading content…</p>;
   return <EditorContext.Provider value={value}>{children}</EditorContext.Provider>;
