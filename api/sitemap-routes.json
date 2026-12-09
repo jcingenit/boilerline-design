@@ -1,0 +1,17 @@
+{
+  "pages": [
+    "",
+    "about",
+    "competition",
+    "contact",
+    "projects",
+    "projects/custom",
+    "projects/production"
+  ],
+  "projects": [
+    "slayter-ridge",
+    "glenrock",
+    "reserve-at-yellow-river",
+    "woodside"
+  ]
+}
