@@ -21,9 +21,31 @@ function ScrollToTop() {
 
 const AdminApp = lazy(() => import("./admin/AdminApp"));
 
+class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error: unknown) {
+    console.error(error);
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div style={{ padding: "4rem 1.5rem", textAlign: "center", fontFamily: "system-ui, sans-serif" }}>
+        <h1>Something went wrong</h1>
+        <p>
+          Please <a href="/">go to the home page</a> or reload.
+        </p>
+      </div>
+    );
+  }
+}
+
 function PublicSite() {
   const { pathname } = useLocation();
   return (
+    <ErrorBoundary>
     <ContentProvider>
       <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
         <a href="#main" className="skip-link">
@@ -46,6 +68,7 @@ function PublicSite() {
         <Footer />
       </div>
     </ContentProvider>
+    </ErrorBoundary>
   );
 }
 

@@ -77,7 +77,10 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
   const [screen, setScreen] = useState(() => window.location.hash.slice(1) || "projects");
   useEffect(() => { window.location.hash = screen; }, [screen]);
   const current = SCREENS.find((s) => s.id === screen) ?? SCREENS[0];
-  const page = previewPath ?? PAGE_FOR_SCREEN[current.id] ?? null;
+  // Hosts redirect /about to /about/ (sometimes to plain http), which a secure preview frame
+  // blocks, so always link to the trailing-slash form.
+  const rawPage = previewPath ?? PAGE_FOR_SCREEN[current.id] ?? null;
+  const page = rawPage === null ? null : rawPage.replace(/\/+$/, "") + "/";
   const previewing = showPreview && page !== null;
   const groups = [...new Set(SCREENS.map((s) => s.group))];
 
